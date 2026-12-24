@@ -1,16 +1,15 @@
-
 {
-  "compilerOptions": {
-    "target": "ES2020", // convert to js act as complier 
-    "module": "Node16", // common js import and exprt garna 
-    "moduleResolution": "Node16", 
-    "rootDir": ".", //source starting folder
-    "outDir": "./dist", //complied javascript disct
-    "esModuleInterop": true, //Packages import garna sajilo banauna.
-    "strict": true, // Code ma type mistakes check garna.
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+    "compilerOptions": {
+        "target": "ES2020", // convert to js act as complier
+        "module": "Node16", // common js import and exprt garna
+        "moduleResolution": "Node16",
+        "rootDir": ".", //source starting folder
+        "outDir": "./dist", //complied javascript disct
+        "esModuleInterop": true, //Packages import garna sajilo banauna.
+        "strict": true, // Code ma type mistakes check garna.
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true
+    },
+    "include": ["**/*.ts"],
+    "exclude": ["node_modules", "dist"]
 }

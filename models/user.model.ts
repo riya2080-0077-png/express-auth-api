@@ -11,7 +11,7 @@ const userSchema = new Schema<IUser>(
         name: {
             type: String,
             required: true,
-            trim: true
+            trim: true,
         },
 
         email: {
@@ -19,16 +19,16 @@ const userSchema = new Schema<IUser>(
             required: true,
             unique: true,
             lowercase: true,
-            trim: true
+            trim: true,
         },
 
         password: {
             type: String,
-            required: true
-        }
+            required: true,
+        },
     },
     {
-        timestamps: true
+        timestamps: true,
     }
 );
 

@@ -1,12 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-
-export const authenticateUser = (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
+export const authenticateUser = (req: Request, res: Response, next: NextFunction) => {
     try {
         const authHeader = req.headers.authorization;
 
@@ -14,34 +9,30 @@ export const authenticateUser = (
             return res.status(401).json({
                 success: false,
                 message: "Error processing request",
-                error: "Access token is required"
+                error: "Access token is required",
             });
         }
 
         const token = authHeader.split(" ")[1];
 
-       const decoded = jwt.verify(
-    token,
-    process.env.JWT_SECRET as string
-);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
 
-if (typeof decoded === "string" || typeof decoded.userId !== "string") {
-    return res.status(401).json({
-        success: false,
-        message: "Error processing request",
-        error: "Invalid token payload"
-    });
-}
+        if (typeof decoded === "string" || typeof decoded.userId !== "string") {
+            return res.status(401).json({
+                success: false,
+                message: "Error processing request",
+                error: "Invalid token payload",
+            });
+        }
 
-req.userId = decoded.userId;
+        req.userId = decoded.userId;
 
-next();
-
+        next();
     } catch (error) {
         return res.status(401).json({
             success: false,
             message: "Error processing request",
-            error: "Invalid or expired token"
+            error: "Invalid or expired token",
         });
     }
 };

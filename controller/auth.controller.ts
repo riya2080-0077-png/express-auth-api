@@ -1,4 +1,3 @@
-
 import { Request, Response } from "express";
 import User from "../models/user.model";
 import bcrypt from "bcryptjs";
@@ -15,7 +14,7 @@ export const registerUser = async (req: Request, res: Response) => {
             return res.status(409).json({
                 success: false,
                 message: "Error processing request",
-                error: "User already exists"
+                error: "User already exists",
             });
         }
 
@@ -26,7 +25,7 @@ export const registerUser = async (req: Request, res: Response) => {
         const newUser = await User.create({
             name,
             email,
-            password: hashedPassword
+            password: hashedPassword,
         });
 
         return res.status(201).json({
@@ -35,19 +34,17 @@ export const registerUser = async (req: Request, res: Response) => {
             data: {
                 id: newUser._id,
                 name: newUser.name,
-                email: newUser.email
-            }
+                email: newUser.email,
+            },
         });
-
     } catch (error) {
         return res.status(500).json({
             success: false,
             message: "Error processing request",
-            error: "Internal server error"
+            error: "Internal server error",
         });
     }
 };
-
 
 export const loginUser = async (req: Request, res: Response) => {
     try {
@@ -60,47 +57,41 @@ export const loginUser = async (req: Request, res: Response) => {
             return res.status(401).json({
                 success: false,
                 message: "Error processing request",
-                error: "Invalid email or password"
+                error: "Invalid email or password",
             });
         }
 
         // Compare password
-        const isPasswordValid = await bcrypt.compare(
-            password,
-            user.password
-        );
+        const isPasswordValid = await bcrypt.compare(password, user.password);
 
         if (!isPasswordValid) {
             return res.status(401).json({
                 success: false,
                 message: "Error processing request",
-                error: "Invalid email or password"
+                error: "Invalid email or password",
             });
         }
 
         // Generate JWT token
-const token = jwt.sign(
-    { userId: user._id },
-    process.env.JWT_SECRET as string,
-    { expiresIn: "1d" }
-);
+        const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET as string, {
+            expiresIn: "1d",
+        });
 
         return res.status(200).json({
-    success: true,
-    message: "Request processed successfully",
-    data: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        token: token
-    }
-});
-
+            success: true,
+            message: "Request processed successfully",
+            data: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                token: token,
+            },
+        });
     } catch (error) {
         return res.status(500).json({
             success: false,
             message: "Error processing request",
-            error: "Internal server error"
+            error: "Internal server error",
         });
     }
 };
@@ -114,21 +105,20 @@ export const getLoggedInUser = async (req: Request, res: Response) => {
             return res.status(404).json({
                 success: false,
                 message: "Error processing request",
-                error: "User not found"
+                error: "User not found",
             });
         }
 
         return res.status(200).json({
             success: true,
             message: "Request processed successfully",
-            data: user
+            data: user,
         });
-
     } catch (error) {
         return res.status(500).json({
             success: false,
             message: "Error processing request",
-            error: "Internal server error"
+            error: "Internal server error",
         });
     }
 };
