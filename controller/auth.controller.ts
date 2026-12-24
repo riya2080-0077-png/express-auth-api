@@ -104,3 +104,31 @@ const token = jwt.sign(
         });
     }
 };
+
+//login user controller function
+export const getLoggedInUser = async (req: Request, res: Response) => {
+    try {
+        const user = await User.findById(req.userId).select("-password");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "Error processing request",
+                error: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Request processed successfully",
+            data: user
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Error processing request",
+            error: "Internal server error"
+        });
+    }
+};
