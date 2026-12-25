@@ -10,6 +10,10 @@ const swaggerOptions = {
         },
         servers: [
             {
+                url: "https://express-auth-api-2.onrender.com",
+                description: "Production server (Render)",
+            },
+            {
                 url: "http://localhost:3000",
                 description: "Local development server",
             },
