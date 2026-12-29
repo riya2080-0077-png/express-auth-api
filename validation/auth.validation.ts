@@ -29,3 +29,7 @@ export const loginSchema = z.object({
             "Password must not exceed 72 bytes"
         ),
 });
+
+export const updateProfileSchema = z.object({
+    name: z.string().trim().min(2).max(50),
+});

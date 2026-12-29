@@ -4,10 +4,20 @@ import fileRoutes from "./routes/file.routes";
 import { errorHandler } from "./middlewares/error.middleware";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger";
+import helmet from "helmet";
+import cors from "cors";
 
 const app = express();
 
-app.use(express.json());
+app.use(helmet());
+app.use(express.json({ limit: "10kb" }));
+app.use(
+    cors({
+        origin: ["http://localhost:5173", "https://express-auth-api-2.onrender.com"],
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allowedHeaders: ["Content-Type", "Authorization"],
+    })
+);
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 

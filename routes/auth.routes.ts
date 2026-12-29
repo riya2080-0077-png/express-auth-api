@@ -1,8 +1,18 @@
 import { Router } from "express";
-import { registerSchema, loginSchema } from "../validation/auth.validation";
+
+import { registerSchema, loginSchema, updateProfileSchema } from "../validation/auth.validation";
+
 import { validate } from "../middlewares/validate.middleware";
-import { registerUser, loginUser, getLoggedInUser } from "../controller/auth.controller";
+
+import {
+    registerUser,
+    loginUser,
+    getLoggedInUser,
+    updateProfile,
+} from "../controller/auth.controller";
+
 import { authenticateUser } from "../middlewares/auth.middleware";
+import { loginLimiter } from "../middlewares/rateLimit.middleware";
 
 const router = Router();
 
@@ -25,101 +35,19 @@ const router = Router();
  *             properties:
  *               name:
  *                 type: string
- *                 example: Riya
+ *                 example: Test User
  *               email:
  *                 type: string
- *                 example: riya@gmail.com
+ *                 example: test@example.com
  *               password:
  *                 type: string
- *                 example: Password123
+ *                 example: Test@12345
  *     responses:
  *       201:
  *         description: User registered successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Request processed successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     id:
- *                       type: string
- *                       example: 65f123abc456def789012345
- *                     name:
- *                       type: string
- *                       example: Riya
- *                     email:
- *                       type: string
- *                       example: riya@gmail.com
  *       400:
- *         description: Validation failed due to invalid request data
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Validation errors
- *                 error:
- *                   type: string
- *                   example: Invalid request payload
- *                 validationErrors:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       path:
- *                         type: string
- *                         example: email
- *                       message:
- *                         type: string
- *                         example: Please enter a valid email address
- *       409:
- *         description: User already exists
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Error processing request
- *                 error:
- *                   type: string
- *                   example: User already exists
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Error processing request
- *                 error:
- *                   type: string
- *                   example: Internal server error
+ *         description: Validation error
  */
-
-// Register route
 router.post("/register", validate(registerSchema), registerUser);
 
 /**
@@ -140,193 +68,60 @@ router.post("/register", validate(registerSchema), registerUser);
  *             properties:
  *               email:
  *                 type: string
- *                 example: riya@gmail.com
+ *                 example: test@example.com
  *               password:
  *                 type: string
- *                 example: Password123
+ *                 example: Test@12345
  *     responses:
  *       200:
  *         description: Login successful
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Request processed successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     id:
- *                       type: string
- *                       example: 65f123abc456def789012345
- *                     name:
- *                       type: string
- *                       example: Riya
- *                     email:
- *                       type: string
- *                       example: riya@gmail.com
- *                     token:
- *                       type: string
- *                       example: your-jwt-token
- *       400:
- *         description: Validation failed due to invalid request data
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Validation errors
- *                 error:
- *                   type: string
- *                   example: Invalid request payload
- *                 validationErrors:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       path:
- *                         type: string
- *                         example: email
- *                       message:
- *                         type: string
- *                         example: Please enter a valid email address
  *       401:
- *         description: Invalid email or password
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Error processing request
- *                 error:
- *                   type: string
- *                   example: Invalid email or password
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Error processing request
- *                 error:
- *                   type: string
- *                   example: Internal server error
+ *         description: Invalid credentials
+ *       429:
+ *         description: Too many login attempts
  */
-
-// Login route
-router.post("/login", validate(loginSchema), loginUser);
+router.post("/login", loginLimiter, validate(loginSchema), loginUser);
 
 /**
  * @swagger
  * /api/auth/loggedInUser:
  *   get:
- *     summary: Get currently logged-in user
- *     description: Retrieves the details of the currently authenticated user using a JWT token.
+ *     summary: Get logged-in user details
  *     tags: [Authentication]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Logged-in user details retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Request processed successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     _id:
- *                       type: string
- *                       example: 65f123abc456def789012345
- *                     name:
- *                       type: string
- *                       example: Riya
- *                     email:
- *                       type: string
- *                       example: riya@gmail.com
+ *         description: Logged-in user details
  *       401:
- *         description: Unauthorized - Missing or invalid JWT token
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Error processing request
- *                 error:
- *                   type: string
- *                   enum:
- *                     - Access token is required
- *                     - Invalid token payload
- *                     - Invalid or expired token
- *                   example: Access token is required
- *       404:
- *         description: User not found
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Error processing request
- *                 error:
- *                   type: string
- *                   example: User not found
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: Error processing request
- *                 error:
- *                   type: string
- *                   example: Internal server error
+ *         description: Unauthorized
  */
-
-// Logged-in user route
 router.get("/loggedInUser", authenticateUser, getLoggedInUser);
+
+/**
+ * @swagger
+ * /api/auth/updateProfile:
+ *   patch:
+ *     summary: Update logged-in user's profile
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Updated Name
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch("/updateProfile", authenticateUser, validate(updateProfileSchema), updateProfile);
 
 export default router;

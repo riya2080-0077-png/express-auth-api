@@ -17,8 +17,20 @@ const getValidFilename = (param: string | string[] | undefined): string | null =
     return param;
 };
 
+// Get authenticated user's upload directory
+const getUserUploadDir = (userId: string) => {
+    return path.join(uploadDir, userId);
+};
+
 // 1. Upload file
 export const uploadFile = (req: Request, res: Response) => {
+    if (!req.userId) {
+        return res.status(401).json({
+            success: false,
+            message: "Authentication required",
+        });
+    }
+
     if (!req.file) {
         return res.status(400).json({
             success: false,
@@ -37,14 +49,31 @@ export const uploadFile = (req: Request, res: Response) => {
     });
 };
 
-// 2. Get all uploaded files
-export const getAllFiles = async (_req: Request, res: Response) => {
+// 2. Get all files belonging to logged-in user
+export const getAllFiles = async (req: Request, res: Response) => {
     try {
-        const filenames = await fs.promises.readdir(uploadDir);
+        if (!req.userId) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+            });
+        }
+
+        const userUploadDir = getUserUploadDir(req.userId);
+
+        if (!fs.existsSync(userUploadDir)) {
+            return res.status(200).json({
+                success: true,
+                message: "Files fetched successfully",
+                files: [],
+            });
+        }
+
+        const filenames = await fs.promises.readdir(userUploadDir);
 
         const files = await Promise.all(
             filenames.map(async (filename) => {
-                const filePath = path.join(uploadDir, filename);
+                const filePath = path.join(userUploadDir, filename);
                 const stats = await fs.promises.stat(filePath);
 
                 return {
@@ -68,8 +97,15 @@ export const getAllFiles = async (_req: Request, res: Response) => {
     }
 };
 
-// 3. Download a file
+// 3. Download own file
 export const downloadFile = (req: Request, res: Response) => {
+    if (!req.userId) {
+        return res.status(401).json({
+            success: false,
+            message: "Authentication required",
+        });
+    }
+
     const filename = getValidFilename(req.params.filename);
 
     if (!filename) {
@@ -79,7 +115,7 @@ export const downloadFile = (req: Request, res: Response) => {
         });
     }
 
-    const filePath = path.join(uploadDir, filename);
+    const filePath = path.join(getUserUploadDir(req.userId), filename);
 
     if (!fs.existsSync(filePath)) {
         return res.status(404).json({
@@ -91,9 +127,16 @@ export const downloadFile = (req: Request, res: Response) => {
     return res.download(filePath, filename);
 };
 
-// 4. Delete a file
+// 4. Delete own file
 export const deleteFile = async (req: Request, res: Response) => {
     try {
+        if (!req.userId) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+            });
+        }
+
         const filename = getValidFilename(req.params.filename);
 
         if (!filename) {
@@ -103,7 +146,7 @@ export const deleteFile = async (req: Request, res: Response) => {
             });
         }
 
-        const filePath = path.join(uploadDir, filename);
+        const filePath = path.join(getUserUploadDir(req.userId), filename);
 
         if (!fs.existsSync(filePath)) {
             return res.status(404).json({
