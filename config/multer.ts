@@ -2,6 +2,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
+import { getCleanName } from "../utils/fileName";
 
 const uploadDir = path.join(process.cwd(), "uploads");
 
@@ -29,8 +30,10 @@ const storage = multer.diskStorage({
     },
 
     filename: (_req, file, cb) => {
-        const extension = path.extname(file.originalname).toLowerCase();
+        const cleanName = getCleanName(file.originalname);
+        const extension = path.extname(cleanName);
         const uniqueName = `${crypto.randomUUID()}${extension}`;
+
         cb(null, uniqueName);
     },
 });
