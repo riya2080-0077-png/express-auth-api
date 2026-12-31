@@ -1,10 +1,15 @@
 import path from "path";
 
+const decodeFilename = (originalName: string): string => {
+    return Buffer.from(originalName, "latin1").toString("utf8");
+};
+
 export const getCleanName = (originalName: string): string => {
-    const extension = path.extname(originalName).toLowerCase();
+    const decodedName = decodeFilename(originalName);
+    const extension = path.extname(decodedName).toLowerCase();
 
     const nameWithoutExtension = path
-        .basename(originalName, path.extname(originalName))
+        .basename(decodedName, path.extname(decodedName))
         .normalize("NFC")
         .replace(/[^\p{L}\p{N}_-]/gu, "_")
         .replace(/_+/g, "_")
@@ -16,5 +21,5 @@ export const getCleanName = (originalName: string): string => {
 };
 
 export const getDisplayName = (originalName: string): string => {
-    return path.basename(originalName).normalize("NFC");
+    return path.basename(decodeFilename(originalName)).normalize("NFC");
 };
