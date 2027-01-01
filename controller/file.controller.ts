@@ -111,37 +111,7 @@ export const getAllFiles = async (req: Request, res: Response) => {
 };
 
 // 3. Download own file
-export const downloadFile = (req: Request, res: Response) => {
-    if (!req.userId) {
-        return res.status(401).json({
-            success: false,
-            message: "Authentication required",
-        });
-    }
-
-    const filename = getValidFilename(req.params.filename);
-
-    if (!filename) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid filename",
-        });
-    }
-
-    const filePath = path.join(getUserUploadDir(req.userId), filename);
-
-    if (!fs.existsSync(filePath)) {
-        return res.status(404).json({
-            success: false,
-            message: "File not found",
-        });
-    }
-
-    return res.download(filePath, filename);
-};
-
-// 4. Delete own file
-export const deleteFile = async (req: Request, res: Response) => {
+export const downloadFile = async (req: Request, res: Response) => {
     try {
         if (!req.userId) {
             return res.status(401).json({
@@ -174,22 +144,151 @@ export const deleteFile = async (req: Request, res: Response) => {
 
         const filePath = path.join(getUserUploadDir(req.userId), filename);
 
-        if (fs.existsSync(filePath)) {
-            await fs.promises.unlink(filePath);
+        if (!fs.existsSync(filePath)) {
+            return res.status(404).json({
+                success: false,
+                message: "File not found on server",
+            });
         }
 
-        await File.deleteOne({ _id: file._id });
-
-        return res.status(200).json({
-            success: true,
-            message: "File deleted successfully",
-        });
+        return res.download(filePath, filename);
     } catch (error) {
-        console.error("File deletion error:", error);
+        console.error("File download error:", error);
 
         return res.status(500).json({
             success: false,
-            message: "File deletion failed",
+            message: "Unable to download file",
+        });
+    }
+};
+
+// 4. Soft delete own file (Move to Trash)
+export const deleteFile = async (req: Request, res: Response) => {
+    try {
+        if (!req.userId) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+            });
+        }
+
+        const filename = getValidFilename(req.params.filename);
+
+        if (!filename) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid filename",
+            });
+        }
+
+        const file = await File.findOne({
+            userId: req.userId,
+            filename,
+            isDeleted: false,
+        });
+
+        if (!file) {
+            return res.status(404).json({
+                success: false,
+                message: "File not found",
+            });
+        }
+
+        // Move file to Trash without permanently deleting it
+        file.isDeleted = true;
+        await file.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "File moved to trash successfully",
+        });
+    } catch (error) {
+        console.error("File soft deletion error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to move file to trash",
+        });
+    }
+};
+
+// 5. Get all deleted files (Trash)
+export const getTrashFiles = async (req: Request, res: Response) => {
+    try {
+        if (!req.userId) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+            });
+        }
+
+        const files = await File.find({
+            userId: req.userId,
+            isDeleted: true,
+        }).sort({ uploadedAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            message: "Trash files fetched successfully",
+            files,
+        });
+    } catch (error) {
+        console.error("Fetch trash files error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch trash files",
+        });
+    }
+};
+
+// 6. Restore deleted file from Trash
+export const restoreFile = async (req: Request, res: Response) => {
+    try {
+        if (!req.userId) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+            });
+        }
+
+        const filename = getValidFilename(req.params.filename);
+
+        if (!filename) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid filename",
+            });
+        }
+
+        const file = await File.findOne({
+            userId: req.userId,
+            filename,
+            isDeleted: true,
+        });
+
+        if (!file) {
+            return res.status(404).json({
+                success: false,
+                message: "File not found in Trash",
+            });
+        }
+
+        // Restore file from Trash
+        file.isDeleted = false;
+        await file.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "File restored successfully",
+            file,
+        });
+    } catch (error) {
+        console.error("File restore error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to restore file",
         });
     }
 };
