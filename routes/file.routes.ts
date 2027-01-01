@@ -8,6 +8,7 @@ import {
     deleteFile,
     getTrashFiles,
     restoreFile,
+    permanentlyDeleteFile,
 } from "../controller/file.controller";
 import { authenticateUser } from "../middlewares/auth.middleware";
 
@@ -38,12 +39,10 @@ router.use(authenticateUser);
  *       201:
  *         description: File uploaded successfully
  *       400:
- *         description: No file selected
+ *         description: No file selected or invalid file content
  *       401:
  *         description: Unauthorized
  */
-
-// Upload file
 router.post("/", upload.single("file"), validateFileContent, uploadFile);
 
 /**
@@ -62,43 +61,7 @@ router.post("/", upload.single("file"), validateFileContent, uploadFile);
  *       500:
  *         description: Unable to fetch files
  */
-
-// Get all files
 router.get("/", getAllFiles);
-
-/**
- * @swagger
- * /api/file/{filename}:
- *   get:
- *     summary: Download a file
- *     tags: [File Management]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: filename
- *         required: true
- *         schema:
- *           type: string
- *         description: Name of the file to download
- *     responses:
- *       200:
- *         description: File downloaded successfully
- *         content:
- *           application/octet-stream:
- *             schema:
- *               type: string
- *               format: binary
- *       400:
- *         description: Invalid filename
- *       401:
- *         description: Unauthorized
- *       404:
- *         description: File not found
- *
- *
- *
- */
 
 /**
  * @swagger
@@ -116,8 +79,6 @@ router.get("/", getAllFiles);
  *       500:
  *         description: Unable to fetch trash files
  */
-
-// Get all trash files
 router.get("/trash", getTrashFiles);
 
 /**
@@ -137,6 +98,8 @@ router.get("/trash", getTrashFiles);
  *     responses:
  *       200:
  *         description: File restored successfully
+ *       400:
+ *         description: Invalid filename
  *       401:
  *         description: Unauthorized
  *       404:
@@ -144,18 +107,13 @@ router.get("/trash", getTrashFiles);
  *       500:
  *         description: Unable to restore file
  */
-
-// Restore file from Trash
 router.patch("/restore/:filename", restoreFile);
-
-// Download file
-router.get("/:filename", downloadFile);
 
 /**
  * @swagger
- * /api/file/{filename}:
+ * /api/file/purge/{filename}:
  *   delete:
- *     summary: Delete an uploaded file
+ *     summary: Permanently delete a file from Trash
  *     tags: [File Management]
  *     security:
  *       - bearerAuth: []
@@ -165,10 +123,64 @@ router.get("/:filename", downloadFile);
  *         required: true
  *         schema:
  *           type: string
- *         description: Name of the file to delete
  *     responses:
  *       200:
- *         description: File deleted successfully
+ *         description: File permanently deleted successfully
+ *       400:
+ *         description: Invalid filename
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: File not found in Trash
+ *       500:
+ *         description: Unable to permanently delete file
+ */
+router.delete("/purge/:filename", permanentlyDeleteFile);
+
+/**
+ * @swagger
+ * /api/file/{filename}:
+ *   get:
+ *     summary: Download a file
+ *     tags: [File Management]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: filename
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Name of the file to download
+ *     responses:
+ *       200:
+ *         description: File downloaded successfully
+ *       400:
+ *         description: Invalid filename
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: File not found
+ */
+router.get("/:filename", downloadFile);
+
+/**
+ * @swagger
+ * /api/file/{filename}:
+ *   delete:
+ *     summary: Move an uploaded file to Trash
+ *     tags: [File Management]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: filename
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: File moved to Trash successfully
  *       400:
  *         description: Invalid filename
  *       401:
@@ -178,8 +190,6 @@ router.get("/:filename", downloadFile);
  *       500:
  *         description: File deletion failed
  */
-
-// Delete file
 router.delete("/:filename", deleteFile);
 
 export default router;

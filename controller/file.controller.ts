@@ -292,3 +292,57 @@ export const restoreFile = async (req: Request, res: Response) => {
         });
     }
 };
+
+// 7. Permanently delete file from Trash
+export const permanentlyDeleteFile = async (req: Request, res: Response) => {
+    try {
+        if (!req.userId) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+            });
+        }
+
+        const filename = getValidFilename(req.params.filename);
+
+        if (!filename) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid filename",
+            });
+        }
+
+        const file = await File.findOne({
+            userId: req.userId,
+            filename,
+            isDeleted: true,
+        });
+
+        if (!file) {
+            return res.status(404).json({
+                success: false,
+                message: "File not found in Trash",
+            });
+        }
+
+        const filePath = path.join(getUserUploadDir(req.userId), filename);
+
+        if (fs.existsSync(filePath)) {
+            await fs.promises.unlink(filePath);
+        }
+
+        await File.deleteOne({ _id: file._id });
+
+        return res.status(200).json({
+            success: true,
+            message: "File permanently deleted successfully",
+        });
+    } catch (error) {
+        console.error("Permanent file deletion error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to permanently delete file",
+        });
+    }
+};
