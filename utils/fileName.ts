@@ -11,7 +11,7 @@ export const getCleanName = (originalName: string): string => {
     const nameWithoutExtension = path
         .basename(decodedName, path.extname(decodedName))
         .normalize("NFC")
-        .replace(/[^\p{L}\p{N}_-]/gu, "_")
+        .replace(/[^\p{L}\p{M}\p{N}_-]/gu, "_")
         .replace(/_+/g, "_")
         .replace(/^_+|_+$/g, "");
 
